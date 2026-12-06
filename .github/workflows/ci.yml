@@ -73,6 +73,9 @@ jobs:
         # https://github.com/flutter/flutter/issues/169336
         run: flutter build apk --release
 
+      - name: Build internal Android APK with AdMob test ads
+        run: flutter build apk --release --flavor internalAds
+
   android-game-tests:
     name: Android game tests (API 35, group ${{ matrix.group }})
     runs-on: ubuntu-24.04

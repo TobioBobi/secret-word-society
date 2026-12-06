@@ -366,7 +366,7 @@ Der Workflow `.github/workflows/ci.yml` hat vier parallele ausführende Jobs
 und einen verpflichtenden Gesamtcheck:
 
 - `android`: Formatierung einschließlich `integration_test/`, Analyse,
-  Unit-/Widget-Tests und Android-Release-Build.
+  Unit-/Widget-Tests sowie regulärer und interner Android-Release-Build.
 - `android-game-tests`: zwei Matrixjobs für alle neun Spielabläufe;
   Gruppe 2 führt außerdem die native Fotopipeline aus.
 - `android-photo-release`: eigener AOT-/R8-Release-Build der Fotoprobe und

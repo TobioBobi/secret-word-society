@@ -3,6 +3,8 @@ package com.example.secret_word_society
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import com.google.ads.mediation.admob.AdMobAdapter
@@ -18,7 +20,10 @@ import io.flutter.plugin.common.MethodChannel
 import kotlin.concurrent.thread
 
 class AdMobTestActivity : MainActivity() {
+    private val handler = Handler(Looper.getMainLooper())
+    private val retry = Runnable { prepare() }
     private var channel: MethodChannel? = null
+    private var foreground = false
     private var initializing = false
     private var initialized = false
     private var loading = false
@@ -42,6 +47,7 @@ class AdMobTestActivity : MainActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        handler.removeCallbacks(retry)
         channel?.setMethodCallHandler(null)
         channel = null
         readyAd = null
@@ -52,7 +58,14 @@ class AdMobTestActivity : MainActivity() {
 
     override fun onResume() {
         super.onResume()
+        foreground = true
         prepare()
+    }
+
+    override fun onPause() {
+        foreground = false
+        handler.removeCallbacks(retry)
+        super.onPause()
     }
 
     private fun hasInternet(): Boolean {
@@ -70,7 +83,12 @@ class AdMobTestActivity : MainActivity() {
     }
 
     private fun prepare() {
-        if (channel == null || loading || currentAd() != null || !hasInternet()) return
+        handler.removeCallbacks(retry)
+        if (!foreground || channel == null || loading || currentAd() != null) return
+        if (!hasInternet()) {
+            scheduleRetry()
+            return
+        }
         if (!initialized) {
             if (initializing) return
             initializing = true
@@ -85,7 +103,10 @@ class AdMobTestActivity : MainActivity() {
                     }
                 } catch (error: RuntimeException) {
                     Log.w(TAG, "Could not initialize AdMob", error)
-                    runOnUiThread { initializing = false }
+                    runOnUiThread {
+                        initializing = false
+                        scheduleRetry()
+                    }
                 }
             }
             return
@@ -113,13 +134,21 @@ class AdMobTestActivity : MainActivity() {
                     override fun onAdFailedToLoad(error: LoadAdError) {
                         loading = false
                         Log.w(TAG, "Could not load test interstitial: ${error.message}")
+                        scheduleRetry()
                     }
                 },
             )
         } catch (error: RuntimeException) {
             loading = false
             Log.w(TAG, "Could not request test interstitial", error)
+            scheduleRetry()
         }
+    }
+
+    private fun scheduleRetry() {
+        if (!foreground || channel == null) return
+        handler.removeCallbacks(retry)
+        handler.postDelayed(retry, 15_000L)
     }
 
     private fun showIfReady(result: MethodChannel.Result) {

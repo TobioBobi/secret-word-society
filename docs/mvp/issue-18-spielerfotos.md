@@ -141,7 +141,7 @@ Die CI baut und startet ihn zusätzlich zu den Debug-Integrationstests:
 
 ```sh
 flutter build apk --release --target integration_test/photo_release_probe.dart
-bash scripts/check-photo-release.sh build/app/outputs/flutter-apk/app-release.apk emulator-5554
+bash scripts/check-photo-release.sh build/app/outputs/flutter-apk/app-standard-release.apk emulator-5554
 ```
 
 Das Skript schaltet Netzwerkdienste im Testemulator aus, wartet auf ein explizites
