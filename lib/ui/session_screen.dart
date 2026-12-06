@@ -34,6 +34,7 @@ class SessionScreen extends StatefulWidget {
     this.catalogLoader = loadWordCatalog,
     this.now = DateTime.now,
     this.photoEditorLauncher,
+    this.showRoundInterstitial,
   });
 
   final CatalogLoader catalogLoader;
@@ -42,6 +43,7 @@ class SessionScreen extends StatefulWidget {
   // The production clock also counts time when Flutter suspends frames.
   final DateTime Function() now;
   final PhotoEditorLauncher? photoEditorLauncher;
+  final Future<void> Function()? showRoundInterstitial;
 
   @override
   State<SessionScreen> createState() => _SessionScreenState();
@@ -57,6 +59,7 @@ class _SessionScreenState extends State<SessionScreen>
   final _handoffEntrances = HandoffEntrances();
   NameProblem? _nameProblem;
   bool _starting = false;
+  bool _startingNextRound = false;
   bool _catalogFailed = false;
   bool _leavingDialog = false;
   DialogRoute<bool>? _skipTimerDialog;
@@ -349,11 +352,23 @@ class _SessionScreenState extends State<SessionScreen>
     _focusNewPhase();
   }
 
-  void _newRound(GameRound expected) {
-    if (!_canAct(expected) || expected.phase != GamePhase.result) return;
+  Future<void> _newRound(GameRound expected) async {
+    if (_startingNextRound ||
+        !_canAct(expected) ||
+        expected.phase != GamePhase.result) {
+      return;
+    }
+    final showAd = widget.showRoundInterstitial;
+    if (showAd != null) {
+      setState(() => _startingNextRound = true);
+      await showAd();
+      // The dismissal can arrive before Android reports the app as resumed.
+      if (!mounted || !identical(_session.round, expected)) return;
+    }
     _cancelSignal();
     _stopPhaseTimer();
     setState(() {
+      _startingNextRound = false;
       _session.newRound();
       _remainingSeconds = _session.round!.discussionDuration.inSeconds;
     });
@@ -454,7 +469,7 @@ class _SessionScreenState extends State<SessionScreen>
   }
 
   Future<void> _confirmLeaveRound() async {
-    if (_leavingDialog || _session.round == null) return;
+    if (_startingNextRound || _leavingDialog || _session.round == null) return;
     if (_session.round!.phase == GamePhase.discussion) {
       await _confirmSkipTimer();
       return;
@@ -1068,15 +1083,17 @@ class _SessionScreenState extends State<SessionScreen>
         ],
         if (round.phase == GamePhase.result) ...[
           CutoutAction(
-            onPressed: () => _newRound(round),
+            onPressed: _startingNextRound ? null : () => _newRound(round),
             child: Text(strings.nextRound, textAlign: TextAlign.center),
           ),
           const SizedBox(height: 12),
           CutoutAction(
             style: CutoutActionStyle.outlined,
-            onPressed: () {
-              if (_canAct(round)) _returnToGroup();
-            },
+            onPressed: _startingNextRound
+                ? null
+                : () {
+                    if (!_startingNextRound && _canAct(round)) _returnToGroup();
+                  },
             child: Text(strings.editGroup, textAlign: TextAlign.center),
           ),
         ],

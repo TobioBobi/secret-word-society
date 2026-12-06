@@ -73,6 +73,9 @@ jobs:
         # https://github.com/flutter/flutter/issues/169336
         run: flutter build apk --release
 
+      - name: Build internal Android APK with AdMob test ads
+        run: flutter build apk --release --flavor internalAds
+
   android-game-tests:
     name: Android game tests (API 35, group ${{ matrix.group }})
     runs-on: ubuntu-24.04
@@ -132,7 +135,7 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 180
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
-          script: bash scripts/check-photo-release.sh build/app/outputs/flutter-apk/app-release.apk emulator-5554
+          script: bash scripts/check-photo-release.sh build/app/outputs/flutter-apk/app-standard-release.apk emulator-5554
 
   android-integration:
     # Preserve the required check's name and GitHub Actions source. A matrix

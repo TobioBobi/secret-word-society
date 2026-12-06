@@ -9,6 +9,8 @@ android {
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
+    buildFeatures.resValues = true
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -27,6 +29,22 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["launcherActivity"] = "com.example.secret_word_society.MainActivity"
+    }
+
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("standard") {
+            dimension = "distribution"
+        }
+        create("internalAds") {
+            dimension = "distribution"
+            applicationIdSuffix = ".internalads"
+            proguardFiles("src/internalAds/proguard-rules.pro")
+            manifestPlaceholders["launcherActivity"] = "com.example.secret_word_society.AdMobTestActivity"
+            manifestPlaceholders["adMobAppId"] = "ca-app-pub-3940256099942544~3347511713"
+            resValue("string", "round_interstitial_ad_unit_id", "ca-app-pub-3940256099942544/1033173712")
+        }
     }
 
     buildTypes {
@@ -37,6 +55,10 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+}
+
+dependencies {
+    "internalAdsImplementation"("com.google.android.gms:play-services-ads:25.5.0")
 }
 
 kotlin {

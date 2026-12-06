@@ -344,13 +344,29 @@ Der normale Flutter-Befehl erzeugt die Registrierung passend zum Buildmodus neu.
 Der vorherige Schritt `flutter pub get --enforce-lockfile` bleibt in der CI erhalten.
 Hintergrund: [Flutter-Issue #169336](https://github.com/flutter/flutter/issues/169336).
 
+### Interne Android-Prüfung mit AdMob
+
+`flutter build apk --release --flavor internalAds` erstellt
+`build/app/outputs/flutter-apk/app-internalads-release.apk`. Auf dem Gerät
+erscheint „Secret Word Society (AdMob-Test)“ neben der regulären App. Die Variante
+verwendet Googles öffentliche Test-IDs und lädt eine Vollbildanzeige im Hintergrund.
+
+1. Online eine Runde bis zur Auflösung spielen und auf „Noch eine Runde“ tippen.
+   Die Anzeige schließen und die Übergabe der Folgerunde prüfen.
+2. Flugmodus aktivieren und WLAN ausschalten. Beim selben Übergang beginnt die
+   Folgerunde direkt. Nach dem Wiederverbinden darf keine Anzeige in der laufenden
+   Runde erscheinen.
+3. Mit der regulären APK aus `flutter build apk --release`
+   (`app-standard-release.apk`) denselben Übergang online prüfen. Die Variante
+   `standard` ist voreingestellt und enthält kein AdMob-SDK.
+
 ## GitHub Actions
 
 Der Workflow `.github/workflows/ci.yml` hat vier parallele ausführende Jobs
 und einen verpflichtenden Gesamtcheck:
 
 - `android`: Formatierung einschließlich `integration_test/`, Analyse,
-  Unit-/Widget-Tests und Android-Release-Build.
+  Unit-/Widget-Tests sowie regulärer und interner Android-Release-Build.
 - `android-game-tests`: zwei Matrixjobs für alle neun Spielabläufe;
   Gruppe 2 führt außerdem die native Fotopipeline aus.
 - `android-photo-release`: eigener AOT-/R8-Release-Build der Fotoprobe und
