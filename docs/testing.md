@@ -351,6 +351,18 @@ Hintergrund: [Flutter-Issue #169336](https://github.com/flutter/flutter/issues/1
 erscheint „Secret Word Society (AdMob-Test)“ neben der regulären App. Die Variante
 verwendet Googles öffentliche Test-IDs und lädt eine Vollbildanzeige im Hintergrund.
 
+Vor der Online-Prüfung:
+
+- `sdk.dir` in `android/local.properties` nachsehen. `adb` und den Emulator aus
+  `platform-tools` und `emulator` dieses SDKs verwenden.
+- Auf einem separaten Testemulator `adb -s emulator-5554 shell df -h /data`
+  ausführen. Bei knappem Speicher einen frischen Testemulator verwenden.
+- `adb -s emulator-5554 shell ping -c 1 -W 2 pagead2.googlesyndication.com`
+  ausführen. Die erste Zeile zeigt die DNS-Auflösung auch dann, wenn der Ping
+  ausbleibt. Bei einer DNS-Blockseite oder fehlender Auflösung die Verbindung
+  vor dem Spieltest klären. Bei NextDNS die Prüfung auf einem separaten
+  Testemulator oder Testgerät mit einem für AdMob erreichbaren DNS durchführen.
+
 1. Online eine Runde bis zur Auflösung spielen und auf „Noch eine Runde“ tippen.
    Die Anzeige schließen und die Übergabe der Folgerunde prüfen.
 2. Flugmodus aktivieren und WLAN ausschalten. Beim selben Übergang beginnt die
@@ -366,14 +378,15 @@ Der Workflow `.github/workflows/ci.yml` hat vier parallele ausführende Jobs
 und einen verpflichtenden Gesamtcheck:
 
 - `android`: Formatierung einschließlich `integration_test/`, Analyse,
-  Unit-/Widget-Tests sowie regulärer und interner Android-Release-Build.
+  Unit-/Widget-Tests sowie regulärer Android-Release-Build.
 - `android-game-tests`: zwei Matrixjobs für alle neun Spielabläufe;
   Gruppe 2 führt außerdem die native Fotopipeline aus.
-- `android-photo-release`: eigener AOT-/R8-Release-Build der Fotoprobe und
-  unveränderte Offline-Prüfung über `scripts/check-photo-release.sh`.
+- `android-photo-release`: Baut die Fotoprobe und die interne AdMob-APK im
+  Release-Modus. Prüft offline auf demselben Emulator die Fotopipeline und den
+  Startbildschirm der internen APK.
 - `android-integration`: prüft mit `always()` beide Jobergebnisse über
   `scripts/require-android-test-groups.sh`. Auch eine übersprungene oder
-  fehlgeschlagene Fotoprobe verhindert einen grünen Pflichtcheck.
+  fehlgeschlagene Release-Prüfung verhindert einen grünen Pflichtcheck.
 
 Alle Emulatorjobs verwenden `.github/actions/setup-android-tests/action.yml`:
 Flutter und Java, gesperrte Abhängigkeiten, Lokalisierungen, KVM und Speicherschutz.

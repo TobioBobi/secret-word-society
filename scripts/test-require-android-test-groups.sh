@@ -9,12 +9,12 @@ for result in failure cancelled skipped pending ''; do
     exit 1
   fi
   if bash "$script_dir/require-android-test-groups.sh" success "$result" 2>/dev/null; then
-    echo "Expected Android gate to reject photo probe result '$result'" >&2
+    echo "Expected Android gate to reject release checks result '$result'" >&2
     exit 1
   fi
 done
 if bash "$script_dir/require-android-test-groups.sh" success 2>/dev/null; then
-  echo 'Expected Android gate to reject a missing photo probe result' >&2
+  echo 'Expected Android gate to reject a missing release checks result' >&2
   exit 1
 fi
 if bash "$script_dir/require-android-test-groups.sh" 2>/dev/null; then

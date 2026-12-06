@@ -73,9 +73,6 @@ jobs:
         # https://github.com/flutter/flutter/issues/169336
         run: flutter build apk --release
 
-      - name: Build internal Android APK with AdMob test ads
-        run: flutter build apk --release --flavor internalAds
-
   android-game-tests:
     name: Android game tests (API 35, group ${{ matrix.group }})
     runs-on: ubuntu-24.04
@@ -109,7 +106,7 @@ jobs:
           script: bash scripts/run-android-game-group.sh '${{ matrix.group }}'
 
   android-photo-release:
-    name: Android release photo probe (API 35)
+    name: Android release checks (API 35)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -124,7 +121,10 @@ jobs:
       - name: Build AOT/R8 release photo probe
         run: flutter build apk --release --target integration_test/photo_release_probe.dart
 
-      - name: Run release photo probe offline on Android emulator
+      - name: Build internal Android APK with AdMob test ads
+        run: flutter build apk --release --flavor internalAds
+
+      - name: Run release checks offline on Android emulator
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 35
@@ -135,12 +135,14 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 180
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
-          script: bash scripts/check-photo-release.sh build/app/outputs/flutter-apk/app-standard-release.apk emulator-5554
+          script: |
+            bash scripts/check-photo-release.sh build/app/outputs/flutter-apk/app-standard-release.apk emulator-5554
+            bash scripts/check-internal-release-start.sh build/app/outputs/flutter-apk/app-internalads-release.apk emulator-5554
 
   android-integration:
     # Preserve the required check's name and GitHub Actions source. A matrix
     # result is successful only when every group succeeds (fail-fast is off).
-    # The independent release photo probe must also succeed.
+    # Both offline release checks must also succeed.
     name: Android integration tests (API 35)
     needs: [android-game-tests, android-photo-release]
     if: ${{ always() }}
@@ -152,8 +154,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Require every Android test group and release photo probe
+      - name: Require every Android test group and release check
         env:
           GAME_TEST_RESULT: ${{ needs.android-game-tests.result }}
-          PHOTO_RELEASE_RESULT: ${{ needs.android-photo-release.result }}
-        run: bash scripts/require-android-test-groups.sh "$GAME_TEST_RESULT" "$PHOTO_RELEASE_RESULT"
+          RELEASE_CHECK_RESULT: ${{ needs.android-photo-release.result }}
+        run: bash scripts/require-android-test-groups.sh "$GAME_TEST_RESULT" "$RELEASE_CHECK_RESULT"
