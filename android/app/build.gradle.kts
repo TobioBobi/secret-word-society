@@ -40,6 +40,7 @@ android {
         create("internalAds") {
             dimension = "distribution"
             applicationIdSuffix = ".internalads"
+            proguardFiles("src/internalAds/proguard-rules.pro")
             manifestPlaceholders["launcherActivity"] = "com.example.secret_word_society.AdMobTestActivity"
             manifestPlaceholders["adMobAppId"] = "ca-app-pub-3940256099942544~3347511713"
             resValue("string", "round_interstitial_ad_unit_id", "ca-app-pub-3940256099942544/1033173712")
