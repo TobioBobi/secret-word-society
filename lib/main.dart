@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'data/word_catalog_loader.dart';
 import 'game/game_session.dart';
 import 'l10n/app_localizations.dart';
+import 'platform/round_interstitial.dart';
 import 'ui/party_theme.dart';
 import 'ui/session_screen.dart';
 import 'ui/start_screen.dart';
@@ -20,7 +21,13 @@ void main() {
       'Photo capture and face detection (native)',
     ], await rootBundle.loadString('assets/licenses/photo-native.txt'));
   });
-  runApp(const MyApp());
+  runApp(
+    MyApp(
+      showRoundInterstitial: RoundInterstitial.enabled
+          ? RoundInterstitial.showIfReady
+          : null,
+    ),
+  );
 }
 
 class MyApp extends StatefulWidget {
@@ -29,11 +36,13 @@ class MyApp extends StatefulWidget {
     this.catalogLoader,
     this.now = DateTime.now,
     this.photoEditorLauncher,
+    this.showRoundInterstitial,
   });
 
   final CatalogLoader? catalogLoader;
   final DateTime Function() now;
   final PhotoEditorLauncher? photoEditorLauncher;
+  final Future<void> Function()? showRoundInterstitial;
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -64,6 +73,7 @@ class _MyAppState extends State<MyApp> {
           catalogLoader: widget.catalogLoader ?? loadWordCatalog,
           now: widget.now,
           photoEditorLauncher: widget.photoEditorLauncher,
+          showRoundInterstitial: widget.showRoundInterstitial,
         ),
       ),
     );

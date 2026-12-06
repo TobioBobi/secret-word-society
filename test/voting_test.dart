@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui'
     show CheckedState, SemanticsAction, SemanticsActionEvent, Tristate;
 
@@ -62,11 +63,19 @@ Future<void> _reachVoting(
   expectConcealed(tester);
 }
 
-Future<String> _voting(WidgetTester tester, _Clock clock) async {
+Future<String> _voting(
+  WidgetTester tester,
+  _Clock clock, {
+  Future<void> Function()? showRoundInterstitial,
+}) async {
   tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   await pumpPreparation(
     tester,
-    MyApp(catalogLoader: () async => testCatalog, now: clock.now),
+    MyApp(
+      catalogLoader: () async => testCatalog,
+      now: clock.now,
+      showRoundInterstitial: showRoundInterstitial,
+    ),
   );
   await readyGroup(tester);
   await showStart(tester);
@@ -128,6 +137,65 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(RoundSignal.channel, null);
   });
+  testWidgets('follow-up waits for one fullscreen ad to close', (tester) async {
+    final closed = Completer<void>();
+    var attempts = 0;
+    final clock = _Clock();
+    final imposter = await _voting(
+      tester,
+      clock,
+      showRoundInterstitial: () {
+        attempts++;
+        return closed.future;
+      },
+    );
+    await tapVisible(tester, imposter);
+    await tapVisible(tester, '$imposter verdächtigen');
+    await _finishReveal(tester, clock);
+    expect(attempts, 0);
+
+    final action = find.text('Noch eine Runde');
+    await tester.scrollUntilVisible(action, 180);
+    await tester.ensureVisible(action);
+    await tester.pumpAndSettle();
+    await tester.tap(action);
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(attempts, 1);
+    expect(find.text('Person 1 von 3'), findsNothing);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    closed.complete();
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('Person 1 von 3'), findsOneWidget);
+    await _distribute(tester, _names);
+    await _reachVoting(tester, clock);
+    expect(attempts, 1);
+  });
+
+  testWidgets('follow-up starts directly when no fullscreen ad is ready', (
+    tester,
+  ) async {
+    final clock = _Clock();
+    var attempts = 0;
+    final imposter = await _voting(
+      tester,
+      clock,
+      showRoundInterstitial: () async {
+        attempts++;
+      },
+    );
+    await tapVisible(tester, imposter);
+    await tapVisible(tester, '$imposter verdächtigen');
+    await _finishReveal(tester, clock);
+    expect(attempts, 0);
+    await tapVisible(tester, 'Noch eine Runde');
+    expect(find.text('Person 1 von 3'), findsOneWidget);
+    expect(attempts, 1);
+  });
+
   testWidgets('keyboard voting and next round at 320px with 200% text', (
     tester,
   ) async {
