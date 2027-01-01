@@ -114,7 +114,13 @@ String semanticsTree(WidgetTester tester) {
 }
 
 void expectConcealed(WidgetTester tester) {
-  for (final secret in ['Popcorn', 'Kino', 'Du bist der Imposter']) {
+  for (final secret in [
+    'Popcorn',
+    'Kino',
+    'IMPOSTER',
+    'Du bist der Imposter',
+    'Du bist ein Imposter',
+  ]) {
     expect(find.text(secret), findsNothing);
     expect(semanticsTree(tester), isNot(contains(secret)));
   }
@@ -374,7 +380,7 @@ void main() {
         expectConcealed(tester);
         await tapVisible(tester, 'Geheimnis kurz ansehen');
         expect(find.text(name), findsOneWidget);
-        if (find.text('Du bist der Imposter').evaluate().isNotEmpty) {
+        if (find.text('IMPOSTER').evaluate().isNotEmpty) {
           hints++;
           expect(find.text('Dein Hinweis'), findsOneWidget);
           expect(find.text('Kino'), findsOneWidget);

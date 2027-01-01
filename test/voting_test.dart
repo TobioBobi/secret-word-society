@@ -38,8 +38,7 @@ Future<String> _distribute(WidgetTester tester, List<String> names) async {
   for (var index = 0; index < names.length; index++) {
     final name = handoffName(tester, names);
     await tapVisible(tester, 'Geheimnis kurz ansehen');
-    if (find.text('Du bist der Imposter').evaluate().isNotEmpty ||
-        find.text('Du bist ein Imposter').evaluate().isNotEmpty) {
+    if (find.text('IMPOSTER').evaluate().isNotEmpty) {
       imposter = name;
     }
     await tapVisible(tester, 'Verdecken und weitergeben');

@@ -484,6 +484,12 @@ abstract class AppLocalizations {
   /// **'Dein geheimes Wort'**
   String get secretWord;
 
+  /// No description provided for @imposterTitle.
+  ///
+  /// In de, this message translates to:
+  /// **'IMPOSTER'**
+  String get imposterTitle;
+
   /// No description provided for @imposterRole.
   ///
   /// In de, this message translates to:

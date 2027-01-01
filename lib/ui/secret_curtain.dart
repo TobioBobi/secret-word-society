@@ -287,7 +287,7 @@ class _SecretCurtainState extends State<SecretCurtain>
         // Keep the established stop and reachable grip.
         var travel = math.min(
           height * .55,
-          160 * MediaQuery.textScalerOf(context).scale(1) + 32,
+          160 * MediaQuery.textScalerOf(context).scale(1) + 72,
         );
         if (accessible) {
           // Even a heavily wrapped action must fit on the raised cover.

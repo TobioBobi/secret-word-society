@@ -63,7 +63,7 @@ void main() {
       for (var person = 0; person < 3; person++) {
         final name = handoffName(tester);
         await tapVisible(tester, 'Geheimnis kurz ansehen');
-        if (find.text('Du bist ein Imposter').evaluate().isNotEmpty) {
+        if (find.text('IMPOSTER').evaluate().isNotEmpty) {
           imposters.add(name);
         }
         await tapVisible(tester, 'Verdecken und weitergeben');

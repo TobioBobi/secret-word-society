@@ -245,6 +245,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get secretWord => 'Dein geheimes Wort';
 
   @override
+  String get imposterTitle => 'IMPOSTER';
+
+  @override
   String get imposterRole => 'Du bist der Imposter';
 
   @override

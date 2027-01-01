@@ -221,8 +221,7 @@ void _expectConcealed(WordCatalog catalog) {
       expect(find.text(hint), findsNothing);
     }
   }
-  expect(find.text('Du bist der Imposter'), findsNothing);
-  expect(find.text('Du bist ein Imposter'), findsNothing);
+  expect(find.text('IMPOSTER'), findsNothing);
 }
 
 String _visibleSecret(WordCatalog catalog) {
@@ -281,7 +280,7 @@ void main() {
         for (var index = 0; index < names.length; index++) {
           final name = handoffName(tester, names);
           await _tapText(tester, 'Geheimnis kurz ansehen');
-          if (find.text('Du bist ein Imposter').evaluate().isNotEmpty) {
+          if (find.text('IMPOSTER').evaluate().isNotEmpty) {
             imposters.add(name);
             hints.update(
               _visibleSecret(catalog),
@@ -478,7 +477,7 @@ void main() {
           await _tapText(tester, 'Geheimnis kurz ansehen');
           expect(find.text(name), findsOneWidget);
           final secret = _visibleSecret(catalog);
-          if (find.text('Du bist der Imposter').evaluate().isNotEmpty) {
+          if (find.text('IMPOSTER').evaluate().isNotEmpty) {
             expect(find.text('Dein Hinweis'), findsOneWidget);
             expect(find.text('Dein geheimes Wort'), findsNothing);
             hints.add(secret);
@@ -627,7 +626,7 @@ void main() {
           }
           await _tapText(tester, 'Geheimnis kurz ansehen');
           final secret = _visibleSecret(catalog);
-          if (find.text('Du bist der Imposter').evaluate().isNotEmpty) {
+          if (find.text('IMPOSTER').evaluate().isNotEmpty) {
             nextHints.add(secret);
           } else {
             nextWords.add(secret);
@@ -732,7 +731,7 @@ void main() {
     for (var index = 0; index < _players.length; index++) {
       if (index > 0) await _tapText(tester, 'Geheimnis kurz ansehen');
       final secret = _visibleSecret(catalog);
-      if (find.text('Du bist der Imposter').evaluate().isEmpty) {
+      if (find.text('IMPOSTER').evaluate().isEmpty) {
         restartedWords.add(secret);
       }
       await _passCard(tester);
@@ -756,7 +755,7 @@ void main() {
           final name = handoffName(tester, names);
           await _tapText(tester, 'Geheimnis kurz ansehen');
           final secret = _visibleSecret(catalog);
-          if (find.text('Du bist ein Imposter').evaluate().isNotEmpty) {
+          if (find.text('IMPOSTER').evaluate().isNotEmpty) {
             imposters.add(name);
             expect(hints.add(secret), isTrue);
           } else {
