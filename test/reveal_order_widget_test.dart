@@ -18,7 +18,7 @@ import 'widget_test.dart'
 void main() {
   for (final large in [false, true]) {
     testWidgets(
-      'shuffled handoff retains names, images and progress, large=$large',
+      'seating order handoff retains names, images and progress, large=$large',
       (tester) async {
         tester.view.physicalSize = large
             ? const Size(320, 568)
@@ -48,9 +48,11 @@ void main() {
           await showStart(tester);
           await tapVisible(tester, 'Runde starten');
           final first = handoffName(tester, names);
+          final firstIndex = names.indexOf(first);
           final seen = <String>{};
           for (var index = 0; index < names.length; index++) {
             final name = handoffName(tester, names);
+            expect(name, names[(firstIndex + index) % names.length]);
             expect(seen.add(name), isTrue);
             expect(find.text('Person ${index + 1} von 3'), findsOneWidget);
             expect(semanticsTree(tester), contains(name));

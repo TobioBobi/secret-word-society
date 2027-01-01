@@ -319,7 +319,7 @@ void main() {
     'new rounds retain the group and word history, resetting round state',
     () {
       // Draw sequence: first remaining pair / imposter 0, then sole pair / 3.
-      final random = _SequenceRandom([0, 0, 0, 0, 0, 0, 3, 0, 0, 0]);
+      final random = _SequenceRandom([0, 0, 0, 0, 3, 2]);
       final first = GameRound.start(
         players: _players,
         catalog: _catalog,
@@ -343,7 +343,7 @@ void main() {
       expect(next.discussionEndsAt, isNull);
       expect(next.remainingDiscussionTime(_now), next.discussionDuration);
       expect(_imposterId(next), 'd');
-      expect(next.revealSecret().currentSecret!.text, 'Kino');
+      expect(next.revealSecret().currentSecret!.text, 'Dunkler Raum');
     },
   );
 

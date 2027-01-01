@@ -112,24 +112,24 @@ final class GameRound {
       indices[index] = value;
       assignments[value] = hints[index % hints.length];
     }
-    // Choose the start uniformly among eligible identities, then uniformly
-    // shuffle everyone else. Each permitted full order has equal probability.
+    // Choose the start uniformly among eligible identities, then follow
+    // the group's seating order, wrapping around at the end of the list.
     final eligible = [
       for (var i = 0; i < group.length; i++)
         if (group[i].id != previousStartPlayerId) i,
     ];
     final first = eligible[source.nextInt(eligible.length)];
-    final rest = [
-      for (var i = 0; i < group.length; i++)
-        if (i != first) i,
-    ]..shuffle(source);
+    final handoffOrder = [
+      for (var offset = 0; offset < group.length; offset++)
+        (first + offset) % group.length,
+    ];
     return GameRound._(
       players: group,
       deck: deck,
       random: source,
       pair: pair,
       imposterHints: Map.unmodifiable(assignments),
-      handoffOrder: List.unmodifiable([first, ...rest]),
+      handoffOrder: List.unmodifiable(handoffOrder),
       discussionDuration: duration,
       imposterChoice: choice,
     );
