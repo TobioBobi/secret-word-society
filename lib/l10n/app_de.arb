@@ -74,6 +74,7 @@
   "@privateTitle": { "placeholders": { "name": { "type": "String" } } },
   "privateIntro": "Nur du schaust auf den Bildschirm.",
   "secretWord": "Dein geheimes Wort",
+  "imposterTitle": "IMPOSTER",
   "imposterRole": "Du bist der Imposter",
   "secretHint": "Dein Hinweis",
   "readyPhase": "Eure Runde",

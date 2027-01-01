@@ -62,7 +62,7 @@ void main() {
           final name = handoffName(tester, names);
           expect(find.text(name), findsOneWidget);
           await tapVisible(tester, 'Geheimnis kurz ansehen');
-          if (find.text('Du bist ein Imposter').evaluate().isNotEmpty) {
+          if (find.text('IMPOSTER').evaluate().isNotEmpty) {
             imposters.add(name);
             final hint = multiHintCatalog.pairs.single.hints.singleWhere(
               (hint) => find.text(hint).evaluate().isNotEmpty,
@@ -78,6 +78,7 @@ void main() {
           for (final secret in [
             'Popcorn',
             ...multiHintCatalog.pairs.single.hints,
+            'IMPOSTER',
             'Du bist ein Imposter',
           ]) {
             expect(semanticsTree(tester), isNot(contains(secret)));

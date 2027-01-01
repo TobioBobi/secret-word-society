@@ -25,7 +25,13 @@ void expectPreview(WidgetTester tester) {
         find.text('Kino').evaluate().isNotEmpty,
     isTrue,
   );
-  for (final secret in ['Popcorn', 'Kino', 'Du bist der Imposter']) {
+  for (final secret in [
+    'Popcorn',
+    'Kino',
+    'IMPOSTER',
+    'Du bist der Imposter',
+    'Du bist ein Imposter',
+  ]) {
     expect(semanticsTree(tester), isNot(contains(secret)));
   }
 }
@@ -157,10 +163,7 @@ void main() {
         final grip = tester.getRect(_curtain);
         expect(grip.top, greaterThanOrEqualTo(24));
         expect(grip.bottom, lessThanOrEqualTo(544));
-        final isImposter = find
-            .text('Du bist der Imposter')
-            .evaluate()
-            .isNotEmpty;
+        final isImposter = find.text('IMPOSTER').evaluate().isNotEmpty;
         if (isImposter) imposters++;
         final secret = tester.getRect(
           find.text(

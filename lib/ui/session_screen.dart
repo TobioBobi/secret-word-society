@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../data/word_catalog_loader.dart';
 import '../game/game_round.dart';
@@ -14,6 +15,7 @@ import '../platform/round_signal.dart';
 import 'cutout.dart';
 import 'group_cutout.dart';
 import 'handoff_entrances.dart';
+import 'imposter_symbol.dart';
 import 'party_theme.dart';
 import 'player_avatar.dart';
 import 'photo_editor.dart';
@@ -1562,46 +1564,103 @@ class _SessionScreenState extends State<SessionScreen>
     AppLocalizations strings,
     PlayerSecret secret,
     Key textKey,
-  ) => DecoratedBox(
-    decoration: const ShapeDecoration(
-      color: PartyColors.text,
-      shape: PaperBorder(),
-      shadows: [
-        BoxShadow(color: PartyColors.paperShadow, offset: Cutout.shadowOffset),
-      ],
-    ),
-    child: Padding(
-      padding: Cutout.padding,
-      child: DefaultTextStyle.merge(
-        style: const TextStyle(color: PartyColors.background),
+  ) {
+    final isImposter = secret.role == PlayerRole.imposter;
+    final roleHeight = MediaQuery.textScalerOf(context).scale(40) * 1.2;
+    final information = DecoratedBox(
+      decoration: const ShapeDecoration(
+        color: PartyColors.text,
+        shape: PaperBorder(),
+        shadows: [
+          BoxShadow(
+            color: PartyColors.paperShadow,
+            offset: Cutout.shadowOffset,
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: Cutout.padding,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (secret.role == PlayerRole.imposter) ...[
-              Text(
-                _session.round!.allowsMultipleSuspects
-                    ? strings.multipleImposterRole
-                    : strings.imposterRole,
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
             Text(
-              secret.role == PlayerRole.imposter
-                  ? strings.secretHint
-                  : strings.secretWord,
+              isImposter ? strings.secretHint : strings.secretWord,
+              style: isImposter
+                  ? const TextStyle(fontWeight: FontWeight.w800)
+                  : null,
             ),
             const SizedBox(height: 12),
             _buildSecretText(secret.text, textKey),
           ],
         ),
       ),
-    ),
-  );
+    );
+    return DefaultTextStyle.merge(
+      style: const TextStyle(color: PartyColors.background),
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: isImposter ? PartyColors.coral : Colors.transparent,
+          shape: const PaperBorder(),
+          shadows: isImposter
+              ? const [
+                  BoxShadow(
+                    color: PartyColors.paperShadow,
+                    offset: Cutout.shadowOffset,
+                  ),
+                ]
+              : null,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                container: true,
+                sortKey: const OrdinalSortKey(1),
+                child: information,
+              ),
+              const SizedBox(height: 8),
+              // Reserve the same space below the word and hint. The gesture
+              // reaches the actual secret at comparable positions for both roles.
+              SizedBox(
+                height: roleHeight,
+                child: isImposter
+                    ? Semantics(
+                        container: true,
+                        sortKey: const OrdinalSortKey(0),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            children: [
+                              const ImposterSymbol(),
+                              const SizedBox(width: 8),
+                              Text(
+                                strings.imposterTitle,
+                                semanticsLabel:
+                                    _session.round!.allowsMultipleSuspects
+                                    ? strings.multipleImposterRole
+                                    : strings.imposterRole,
+                                style: const TextStyle(
+                                  fontSize: 36,
+                                  height: 1.2,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : null,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _buildSecretText(String text, Key textKey) => LayoutBuilder(
     builder: (context, space) {

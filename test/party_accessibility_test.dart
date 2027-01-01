@@ -61,7 +61,7 @@ void main() {
             expectConcealed(tester);
             await _checkAndroidControls(tester);
             await tapVisible(tester, 'Geheimnis kurz ansehen');
-            if (find.text('Du bist der Imposter').evaluate().isNotEmpty) {
+            if (find.text('IMPOSTER').evaluate().isNotEmpty) {
               imposter = name;
             }
             await leaveRound(tester);
