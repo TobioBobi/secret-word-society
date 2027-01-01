@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 import '../data/word_catalog_loader.dart';
 import '../game/game_round.dart';
@@ -1616,32 +1617,40 @@ class _SessionScreenState extends State<SessionScreen>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              information,
+              Semantics(
+                container: true,
+                sortKey: const OrdinalSortKey(1),
+                child: information,
+              ),
               const SizedBox(height: 8),
               // Reserve the same space below the word and hint. The gesture
               // reaches the actual secret at comparable positions for both roles.
               SizedBox(
                 height: roleHeight,
                 child: isImposter
-                    ? FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Row(
-                          children: [
-                            const ImposterSymbol(),
-                            const SizedBox(width: 8),
-                            Text(
-                              strings.imposterTitle,
-                              semanticsLabel:
-                                  _session.round!.allowsMultipleSuspects
-                                  ? strings.multipleImposterRole
-                                  : strings.imposterRole,
-                              style: const TextStyle(
-                                fontSize: 36,
-                                height: 1.2,
-                                fontWeight: FontWeight.w900,
+                    ? Semantics(
+                        container: true,
+                        sortKey: const OrdinalSortKey(0),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            children: [
+                              const ImposterSymbol(),
+                              const SizedBox(width: 8),
+                              Text(
+                                strings.imposterTitle,
+                                semanticsLabel:
+                                    _session.round!.allowsMultipleSuspects
+                                    ? strings.multipleImposterRole
+                                    : strings.imposterRole,
+                                style: const TextStyle(
+                                  fontSize: 36,
+                                  height: 1.2,
+                                  fontWeight: FontWeight.w900,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       )
                     : null,

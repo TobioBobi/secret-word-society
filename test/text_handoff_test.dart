@@ -74,75 +74,95 @@ Path _coverMask(WidgetTester tester) {
 
 void main() {
   for (final large in [false, true]) {
-    testWidgets(
-      'imposter role appears before the hint with comparable travel, large=$large',
-      (tester) async {
-        tester.view.physicalSize = large
-            ? const Size(320, 568)
-            : const Size(390, 844);
-        tester.view.devicePixelRatio = 1;
-        tester.platformDispatcher.textScaleFactorTestValue = large ? 2 : 1;
-        addTearDown(tester.view.reset);
-        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-        final semantics = tester.ensureSemantics();
-        await startTestRound(tester);
-        final travel = <bool, double>{};
-        for (var person = 0; person < 3; person++) {
-          expectConcealed(tester);
-          final gesture = await _dragToVisibleFraction(tester, .05);
-          final imposter = find.text('Kino').evaluate().isNotEmpty;
-          final secret = find.text(imposter ? 'Kino' : 'Popcorn');
-          final paper = find.ancestor(
-            of: secret,
-            matching: find.byType(DecoratedBox),
+    for (final longHint in [false, true]) {
+      testWidgets(
+        'imposter role appears before the hint with comparable travel, large=$large, longHint=$longHint',
+        (tester) async {
+          tester.view.physicalSize = large
+              ? const Size(320, 568)
+              : const Size(390, 844);
+          tester.view.devicePixelRatio = 1;
+          tester.platformDispatcher.textScaleFactorTestValue = large ? 2 : 1;
+          addTearDown(tester.view.reset);
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          final semantics = tester.ensureSemantics();
+          final hint = longHint ? 'Gemeinsames besonderes Erlebnis' : 'Kino';
+          final catalog = WordCatalog(
+            languageCode: 'de',
+            pairs: [WordPair(id: 'comparable', word: 'Popcorn', hint: hint)],
           );
-          final colors = tester
-              .widgetList<DecoratedBox>(paper)
-              .map((box) => box.decoration)
-              .whereType<ShapeDecoration>()
-              .map((decoration) => decoration.color);
-          expect(colors, contains(PartyColors.text));
-          if (imposter) {
-            expect(colors, contains(PartyColors.coral));
-            final role = find.text('IMPOSTER');
-            expect(role, findsOneWidget);
-            expect(find.byType(ImposterSymbol), findsOneWidget);
-            expect(
-              tester.getRect(role).top,
-              greaterThan(tester.getRect(secret).bottom),
-            );
-            final mask = _coverMask(tester);
-            final roleBounds = tester.getRect(role);
-            expect(mask.contains(roleBounds.topLeft), isFalse);
-            expect(mask.contains(roleBounds.topRight), isFalse);
-            expect(mask.contains(tester.getRect(secret).center), isTrue);
-            expect(
-              semanticsTree(tester),
-              isNot(contains('Du bist der Imposter')),
-            );
-          } else {
-            expect(colors, isNot(contains(PartyColors.coral)));
-            expect(find.text('IMPOSTER'), findsNothing);
-            expect(find.byType(ImposterSymbol), findsNothing);
+          await pumpPreparation(
+            tester,
+            MyApp(catalogLoader: () async => catalog),
+          );
+          for (final name in ['Anna', 'Ben', 'Cem']) {
+            await addName(tester, name);
           }
-          await _moveToVisibleFraction(tester, gesture, .55, [
-            'Popcorn',
-            'Kino',
-          ]);
-          final cover = find.byKey(const ValueKey('secret-curtain-cover'));
-          travel[imposter] = -(tester
-              .widget<Transform>(cover)
-              .transform
-              .getTranslation()
-              .y);
-          await gesture.up();
-          await tester.pumpAndSettle();
-        }
-        expect(travel[true], closeTo(travel[false]!, 12));
-        expect(find.text('Alle eingeweiht?'), findsOneWidget);
-        semantics.dispose();
-      },
-    );
+          await showStart(tester);
+          await tapVisible(tester, 'Runde starten');
+          final travel = <bool, double>{};
+          for (var person = 0; person < 3; person++) {
+            expectConcealed(tester);
+            expect(find.text(hint), findsNothing);
+            final gesture = await _dragToVisibleFraction(
+              tester,
+              .05,
+              secrets: ['Popcorn', hint],
+            );
+            final imposter = find.text(hint).evaluate().isNotEmpty;
+            final secret = find.text(imposter ? hint : 'Popcorn');
+            final paper = find.ancestor(
+              of: secret,
+              matching: find.byType(DecoratedBox),
+            );
+            final colors = tester
+                .widgetList<DecoratedBox>(paper)
+                .map((box) => box.decoration)
+                .whereType<ShapeDecoration>()
+                .map((decoration) => decoration.color);
+            expect(colors, contains(PartyColors.text));
+            if (imposter) {
+              expect(colors, contains(PartyColors.coral));
+              final role = find.text('IMPOSTER');
+              expect(role, findsOneWidget);
+              expect(find.byType(ImposterSymbol), findsOneWidget);
+              expect(
+                tester.getRect(role).top,
+                greaterThan(tester.getRect(secret).bottom),
+              );
+              final mask = _coverMask(tester);
+              final roleBounds = tester.getRect(role);
+              expect(mask.contains(roleBounds.topLeft), isFalse);
+              expect(mask.contains(roleBounds.topRight), isFalse);
+              expect(mask.contains(tester.getRect(secret).center), isTrue);
+              expect(
+                semanticsTree(tester),
+                isNot(contains('Du bist der Imposter')),
+              );
+            } else {
+              expect(colors, isNot(contains(PartyColors.coral)));
+              expect(find.text('IMPOSTER'), findsNothing);
+              expect(find.byType(ImposterSymbol), findsNothing);
+            }
+            await _moveToVisibleFraction(tester, gesture, .55, [
+              'Popcorn',
+              hint,
+            ]);
+            final cover = find.byKey(const ValueKey('secret-curtain-cover'));
+            travel[imposter] = -(tester
+                .widget<Transform>(cover)
+                .transform
+                .getTranslation()
+                .y);
+            await gesture.up();
+            await tester.pumpAndSettle();
+          }
+          expect(travel[true], closeTo(travel[false]!, 12));
+          expect(find.text('Alle eingeweiht?'), findsOneWidget);
+          semantics.dispose();
+        },
+      );
+    }
   }
 
   testWidgets('long secret words stay whole at 320px and 200% text', (
@@ -153,6 +173,7 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final semantics = tester.ensureSemantics();
     final catalog = WordCatalog(
       languageCode: 'de',
       pairs: [
@@ -174,6 +195,12 @@ void main() {
       if (text == 'Geburtstagsgeschenk') {
         final role = tester.widget<Text>(find.text('IMPOSTER'));
         expect(role.semanticsLabel, 'Du bist der Imposter');
+        final tree = semanticsTree(tester);
+        expect(tree.indexOf('Du bist der Imposter'), greaterThanOrEqualTo(0));
+        expect(
+          tree.indexOf('Du bist der Imposter'),
+          lessThan(tree.indexOf('Geburtstagsgeschenk')),
+        );
       }
       expect(
         paragraph.getBoxesForSelection(
@@ -184,6 +211,7 @@ void main() {
       await tapVisible(tester, 'Verdecken und weitergeben');
     }
     expect(find.text('Alle eingeweiht?'), findsOneWidget);
+    semantics.dispose();
   });
 
   for (final large in [false, true]) {
