@@ -16,3 +16,9 @@ beschlossene Terminologie.
 Widersprüche zu bestehenden ADRs ausdrücklich benennen und begründen.
 Die lokalen Projektanweisungen und das Projektgedächtnis zusätzlich
 beachten; diese Dokumente ersetzen sie nicht.
+
+## Wortkataloge
+
+Bei Änderungen an Wortkatalogen und beim Erstellen neuer Sprachkataloge
+die [Richtlinien für Wortkataloge](../content/word-catalog-guidelines.md)
+anwenden und jeden Hinweis einzeln redaktionell prüfen.
