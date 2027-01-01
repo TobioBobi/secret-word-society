@@ -27,7 +27,7 @@ List<String> distribute(GameSession session) {
 }
 
 void main() {
-  test('every allowed order is equally likely and independent of roles', () {
+  test('every allowed seating rotation is equally likely and independent of roles', () {
     final players = group().players;
     for (final previous in [null, players.first.id, 'removed']) {
       final outcomes = <String, int>{};
@@ -38,34 +38,35 @@ void main() {
           start < (previous == players.first.id ? 2 : 3);
           start++
         ) {
-          for (var tail = 0; tail < 2; tail++) {
-            var round = GameRound.fromDeck(
-              players: players,
-              deck: WordDeck(catalog),
-              previousStartPlayerId: previous,
-              random: Draws([0, role, start, tail]),
-            );
-            final order = <String>[];
-            String? imposter;
-            while (round.currentPlayer != null) {
-              final player = round.currentPlayer!;
-              order.add(player.id);
-              round = round.revealSecret();
-              if (round.currentSecret!.role == PlayerRole.imposter) {
-                imposter = player.id;
-              }
-              round = round.hideAndAdvance();
+          var round = GameRound.fromDeck(
+            players: players,
+            deck: WordDeck(catalog),
+            previousStartPlayerId: previous,
+            random: Draws([0, role, start]),
+          );
+          final order = <String>[];
+          String? imposter;
+          while (round.currentPlayer != null) {
+            final player = round.currentPlayer!;
+            order.add(player.id);
+            round = round.revealSecret();
+            if (round.currentSecret!.role == PlayerRole.imposter) {
+              imposter = player.id;
             }
-            expect(imposter, players[role].id);
-            if (previous == players.first.id) {
-              expect(order.first, isNot(previous));
-            }
-            final key = '${order.join(',')}:$imposter';
-            outcomes.update(key, (count) => count + 1, ifAbsent: () => 1);
+            round = round.hideAndAdvance();
           }
+          expect(imposter, players[role].id);
+          final ids = players.map((p) => p.id).toList();
+          final first = ids.indexOf(order.first);
+          expect(order, [...ids.skip(first), ...ids.take(first)]);
+          if (previous == players.first.id) {
+            expect(order.first, isNot(previous));
+          }
+          final key = '${order.join(',')}:$imposter';
+          outcomes.update(key, (count) => count + 1, ifAbsent: () => 1);
         }
       }
-      expect(outcomes, hasLength(previous == players.first.id ? 12 : 18));
+      expect(outcomes, hasLength(previous == players.first.id ? 6 : 9));
       expect(outcomes.values, everyElement(1));
     }
   });
@@ -77,7 +78,9 @@ void main() {
       final initialStart = session.round!.currentPlayer!.id;
       for (var cycle = 0; cycle < 10; cycle++) {
         final start = session.round!.currentPlayer!;
-        distribute(session);
+        final ids = session.players.map((p) => p.id).toList();
+        final first = ids.indexOf(start.id);
+        expect(distribute(session), [...ids.skip(first), ...ids.take(first)]);
         final now = DateTime.utc(2026);
         session.startDiscussion(now);
         session.advanceTime(now.add(session.round!.discussionDuration));
@@ -91,6 +94,17 @@ void main() {
       session.returnToGroup();
       session.removePlayer(previous.id);
       session.addPlayer(previous.name);
+      session.renamePlayer(session.players.first.id, 'Umbenannt');
+      session.addPlayer('Dana');
+      session.startRound(catalog, random: Random(9));
+      final editedIds = session.players.map((p) => p.id).toList();
+      final editedStart = editedIds.indexOf(session.round!.currentPlayer!.id);
+      expect(session.round!.players, orderedEquals(session.players));
+      expect(distribute(session), [
+        ...editedIds.skip(editedStart),
+        ...editedIds.take(editedStart),
+      ]);
+      session.returnToGroup();
       final orders = <String>{};
       for (var seed = 0; seed < 100; seed++) {
         var round = GameRound.fromDeck(
@@ -105,9 +119,11 @@ void main() {
           round = round.revealSecret().hideAndAdvance();
         }
         expect(order, isNot(contains(previous.id)));
+        final start = editedIds.indexOf(order.first);
+        expect(order, [...editedIds.skip(start), ...editedIds.take(start)]);
         orders.add(order.join(','));
       }
-      expect(orders, hasLength(6));
+      expect(orders, hasLength(4));
       final fresh = group()..startRound(catalog, random: Random(9));
       expect(fresh.round!.currentPlayer!.id, initialStart);
     },
@@ -151,18 +167,24 @@ void main() {
     }
   });
 
-  test('first rounds can use every complete order, not just rotations', () {
+  test('eight-person rounds use every seating rotation', () {
     final orders = <String>{};
     for (var seed = 0; seed < 100; seed++) {
-      final session = group()..startRound(catalog, random: Random(seed));
+      final session = GameSession();
+      for (var i = 0; i < 8; i++) {
+        session.addPlayer('Person $i');
+      }
+      session.startRound(catalog, random: Random(seed));
       final original = session.players;
       final order = distribute(session);
-      expect(order.toSet(), original.map((p) => p.id).toSet());
-      expect(order, hasLength(3));
+      final ids = original.map((p) => p.id).toList();
+      final start = ids.indexOf(order.first);
+      expect(order, [...ids.skip(start), ...ids.take(start)]);
       expect(session.players, orderedEquals(original));
+      expect(session.round!.phase, GamePhase.ready);
       orders.add(order.join(','));
     }
-    expect(orders, hasLength(6));
+    expect(orders, hasLength(8));
   });
 }
 
