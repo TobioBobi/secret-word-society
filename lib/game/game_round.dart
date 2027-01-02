@@ -179,8 +179,12 @@ final class GameRound {
     if (order.length != players.length ||
         order.toSet().length != players.length ||
         order.any((i) => i < 0 || i >= players.length) ||
+        order.asMap().entries.any(
+          (entry) => entry.value != (order.first + entry.key) % players.length,
+        ) ||
         index < 0 ||
         index >= players.length ||
+        (phase.index >= GamePhase.ready.index && index != players.length - 1) ||
         hints.length < choice.minimum ||
         hints.length > choice.maximum ||
         hints.entries.any(
@@ -191,6 +195,8 @@ final class GameRound {
         ) ||
         suspects.toSet().length != suspects.length ||
         suspects.length > choice.maximum ||
+        (phase.index < GamePhase.voting.index && suspects.isNotEmpty) ||
+        (phase.index < GamePhase.discussion.index && endsAt != null) ||
         (phase.index >= GamePhase.reveal.index && suspects.isEmpty) ||
         (phase.index >= GamePhase.discussion.index && endsAt == null) ||
         remaining.isNegative ||

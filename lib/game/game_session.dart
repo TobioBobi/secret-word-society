@@ -49,11 +49,16 @@ final class GameSession {
     final session = GameSession();
     for (final p in (data['players'] as List).cast<Map<String, dynamic>>()) {
       final photo = p['photo'] as Map<String, dynamic>?;
+      final name = p['name'] as String;
+      final avatar = p['avatar'] as String;
+      if (name.isEmpty || name.trim() != name || avatar.isEmpty) {
+        throw const FormatException('Invalid player appearance');
+      }
       session._players.add(
         Player(
           id: p['id'] as String,
-          name: p['name'] as String,
-          avatar: PlayerAvatar(seed: p['avatar'] as String),
+          name: name,
+          avatar: PlayerAvatar(seed: avatar),
           photo: photo == null ? null : PlayerPhoto.restore(photo),
         ),
       );
@@ -67,7 +72,7 @@ final class GameSession {
         session._nextPlayerId < 0 ||
         players.any(
           (p) =>
-              !p.id.startsWith('player-') ||
+              !RegExp(r'^player-[0-9]+$').hasMatch(p.id) ||
               int.parse(p.id.substring(7)) >= session._nextPlayerId,
         )) {
       throw const FormatException('Invalid player group');
@@ -79,7 +84,12 @@ final class GameSession {
     }
     final choice = data['imposterChoice'] as int?;
     if (choice != null) {
-      session._manualImposterChoice = ImposterChoice.fromStep(choice);
+      final restoredChoice = ImposterChoice.fromStep(choice);
+      if (players.isEmpty ||
+          restoredChoice.maximum > max(1, players.length - 1)) {
+        throw const FormatException('Invalid imposter choice');
+      }
+      session._manualImposterChoice = restoredChoice;
     }
     session._previousStartPlayerId = data['previousStart'] as String?;
     final deck = data['deck'] as Map<String, dynamic>?;

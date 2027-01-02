@@ -12,7 +12,8 @@ Die App enthält 100 eigene deutsche Wort-Hinweis-Paare mit Hinweisen aus ein bi
 zwei Wörtern. In einer Sitzung wird jedes Wort einmal zufällig gezogen,
 bevor der Vorrat erneut beginnt; auch am
 Übergang wiederholt sich kein Wort direkt. Die Wortfolge bleibt beim Bearbeiten
-der Gruppe erhalten und wird bei einem App-Neustart zurückgesetzt.
+der Gruppe und bei Systemunterbrechungen erhalten. Beim bewussten Sitzungsende
+oder Geräteneustart wird sie zurückgesetzt.
 
 ## MVP-Entwurf
 

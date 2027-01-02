@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:math';
 
+import 'package:image/image.dart' as img;
+
 enum PhotoEffect {
   nose,
   eyes,
@@ -126,8 +128,11 @@ final class PlayerPhoto {
   };
 
   factory PlayerPhoto.restore(Map<String, dynamic> data) {
-    List<double> coordinates(Object? value) =>
-        (value as List).map((v) => (v as num).toDouble()).toList();
+    List<double> coordinates(Object? value) => (value as List).map((v) {
+      final coordinate = (v as num).toDouble();
+      if (!coordinate.isFinite) throw const FormatException('Invalid landmark');
+      return coordinate;
+    }).toList();
     final source = PhotoSource(
       base64Decode(data['source'] as String),
       coordinates(data['face']),
@@ -139,18 +144,21 @@ final class PlayerPhoto {
       strength: (data['strength'] as num).toDouble(),
       mirrorRight: data['mirrorRight'] as bool,
     );
-    if (source.bytes.isEmpty ||
+    final rendered = base64Decode(data['bytes'] as String);
+    if (img.decodeImage(source.bytes) == null ||
+        img.decodeImage(rendered) == null ||
         source.face.length != 4 ||
         source.nose.length != 2 ||
         source.eyes.any((eye) => eye.length != 2) ||
         (source.mouth != null && source.mouth!.length != 2) ||
+        !variation.strength.isFinite ||
         variation.strength < PhotoVariation.minimumStrength ||
         variation.strength > PhotoVariation.maximumStrength) {
       throw const FormatException('Invalid photo');
     }
     return PlayerPhoto(
       source,
-      base64Decode(data['bytes'] as String),
+      rendered,
       PhotoEffect.values.byName(data['effect'] as String),
       variation: variation,
     );

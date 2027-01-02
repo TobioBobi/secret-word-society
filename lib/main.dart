@@ -78,6 +78,7 @@ class _MyAppState extends State<MyApp> {
   bool _inGame = false;
   bool _restoreFailed = false;
   bool _saveScheduled = false;
+  String _lastDraft = '';
   final _name = TextEditingController();
 
   @override
@@ -103,7 +104,14 @@ class _MyAppState extends State<MyApp> {
         _restoreFailed = true;
       }
     }
-    _name.addListener(_scheduleSave);
+    _lastDraft = _name.text;
+    _name.addListener(_onDraftChanged);
+    _scheduleSave();
+  }
+
+  void _onDraftChanged() {
+    if (_lastDraft == _name.text) return;
+    _lastDraft = _name.text;
     _scheduleSave();
   }
 

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
-import 'dart:typed_data';
+
+import 'package:image/image.dart' as img;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:secret_word_society/game/game_round.dart';
@@ -57,11 +58,13 @@ void main() {
     }
     session.setImposterChoice(ImposterChoice(2, 2));
     session.setDiscussionDuration(const Duration(seconds: 60));
+    final sourceBytes = img.encodeJpg(img.Image(width: 16, height: 16));
+    final renderedBytes = img.encodeJpg(img.Image(width: 8, height: 8));
     session.setPhoto(
       session.players.first.id,
       PlayerPhoto(
         PhotoSource(
-          Uint8List.fromList([1, 2]),
+          sourceBytes,
           [0, 0, 10, 10],
           [4, 5],
           [
@@ -70,7 +73,7 @@ void main() {
           ],
           mouth: [4, 8],
         ),
-        Uint8List.fromList([3, 4]),
+        renderedBytes,
         PhotoEffect.alien,
         variation: const PhotoVariation(strength: 1.1, mirrorRight: true),
       ),
@@ -87,9 +90,9 @@ void main() {
         GameSession.restore(jsonDecode(jsonEncode(value.snapshot(now: now))));
     var current = restore(session);
     expect(current.players.first.avatar.seed, avatar);
-    expect(current.players.first.photo!.source.bytes, [1, 2]);
+    expect(current.players.first.photo!.source.bytes, sourceBytes);
     expect(current.players.first.photo!.source.mouth, [4, 8]);
-    expect(current.players.first.photo!.bytes, [3, 4]);
+    expect(current.players.first.photo!.bytes, renderedBytes);
     expect(current.players.first.photo!.variation.strength, 1.1);
     expect(current.players.first.photo!.variation.mirrorRight, isTrue);
     expect(current.imposterChoice.minimum, 2);
@@ -143,5 +146,16 @@ void main() {
     }
     current = restore(current);
     expect(current.round!.phase, GamePhase.ready);
+  });
+
+  test('well-formed JSON with impossible settings is rejected', () {
+    final session = GameSession()
+      ..addPlayer('Anna')
+      ..addPlayer('Ben')
+      ..addPlayer('Cem');
+    final corrupt =
+        jsonDecode(jsonEncode(session.snapshot())) as Map<String, dynamic>;
+    corrupt['imposterChoice'] = 100;
+    expect(() => GameSession.restore(corrupt), throwsFormatException);
   });
 }
