@@ -9,6 +9,7 @@ import 'package:secret_word_society/data/word_catalog_loader.dart';
 import 'package:secret_word_society/game/player_avatar.dart';
 import 'package:secret_word_society/game/word_catalog.dart';
 import 'package:secret_word_society/main.dart' as app;
+import 'package:secret_word_society/ui/imposter_symbol.dart';
 import 'package:secret_word_society/ui/player_avatar.dart';
 import 'package:secret_word_society/ui/secret_curtain.dart';
 
@@ -572,6 +573,11 @@ void main() {
         expect(find.text(suspect), correct ? findsNWidgets(2) : findsOneWidget);
         expect(find.text('Euer Verdacht'), findsOneWidget);
         expect(find.text('Der Imposter war'), findsOneWidget);
+        expect(find.byType(ImposterSymbol), findsOneWidget);
+        expect(
+          find.byIcon(correct ? Icons.check : Icons.close),
+          findsOneWidget,
+        );
         expect(find.text('Das geheime Wort'), findsOneWidget);
         await tester.scrollUntilVisible(
           find.text('Gruppe bearbeiten'),

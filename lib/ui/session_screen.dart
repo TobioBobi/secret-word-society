@@ -17,8 +17,9 @@ import 'group_cutout.dart';
 import 'handoff_entrances.dart';
 import 'imposter_symbol.dart';
 import 'party_theme.dart';
-import 'player_avatar.dart';
 import 'photo_editor.dart';
+import 'player_avatar.dart';
+import 'round_result_view.dart';
 import 'secret_curtain.dart';
 import 'time_up_card.dart';
 
@@ -690,8 +691,8 @@ class _SessionScreenState extends State<SessionScreen>
       GamePhase.reveal => strings.revealIntro,
       GamePhase.result =>
         groupWon
-            ? strings.groupWinIntro(result!.imposters.length)
-            : strings.imposterWinIntro(result!.imposters.length),
+            ? strings.groupWins
+            : strings.imposterWins(result!.imposters.length),
     };
     return Theme(
       data: round == null
@@ -822,7 +823,7 @@ class _SessionScreenState extends State<SessionScreen>
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 24),
+                                  SizedBox(height: result == null ? 24 : 12),
                                   _buildPhaseLabel(phaseLabel, phaseIcon),
                                 ],
                                 if (round?.currentPlayerNumber != null) ...[
@@ -861,7 +862,7 @@ class _SessionScreenState extends State<SessionScreen>
                                   ),
                                 ),
                                 if (!compactReveal) ...[
-                                  const SizedBox(height: 16),
+                                  SizedBox(height: result == null ? 16 : 4),
                                   Text(
                                     intro,
                                     style: const TextStyle(
@@ -869,7 +870,7 @@ class _SessionScreenState extends State<SessionScreen>
                                     ),
                                   ),
                                 ],
-                                const SizedBox(height: 24),
+                                SizedBox(height: result == null ? 24 : 12),
                                 if (round == null) _buildNameInput(strings),
                                 if (round != null &&
                                     (round.phase == GamePhase.ready ||
@@ -903,7 +904,7 @@ class _SessionScreenState extends State<SessionScreen>
                                   else if (round.phase == GamePhase.reveal)
                                     _buildRevealCountdown(strings)
                                   else if (result != null)
-                                    _buildResult(strings, result),
+                                    RoundResultView(result: result),
                               ],
                             ),
                           ),
@@ -1196,110 +1197,6 @@ class _SessionScreenState extends State<SessionScreen>
       },
     ),
   );
-
-  Widget _buildResult(AppLocalizations strings, RoundResult result) {
-    final groupWon = result.winner == Winner.group;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        CutoutSurface(
-          color: groupWon ? PartyColors.lime : PartyColors.coral,
-          foregroundColor: PartyColors.background,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ExcludeSemantics(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Icon(
-                    groupWon
-                        ? Icons.emoji_events_outlined
-                        : Icons.theater_comedy_outlined,
-                    size: 40,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                groupWon
-                    ? strings.groupWins
-                    : strings.imposterWins(result.imposters.length),
-                style: PartyTypography.heading.copyWith(
-                  fontSize: 26,
-                  color: PartyColors.background,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        CutoutSurface(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (index, (label, value)) in [
-                (strings.resultSuspect, result.suspects),
-                (
-                  strings.resultImposter(result.imposters.length),
-                  result.imposters,
-                ),
-                (strings.resultWord, <Player>[]),
-              ].indexed)
-                Padding(
-                  padding: EdgeInsets.only(top: index == 0 ? 0 : 20),
-                  child: Semantics(
-                    // Keep each label with its value when reading the result.
-                    container: true,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          label,
-                          style: const TextStyle(color: PartyColors.muted),
-                        ),
-                        const SizedBox(height: 4),
-                        if (index < 2)
-                          for (final player in value)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Row(
-                                children: [
-                                  PlayerAvatarView(
-                                    avatar: player.avatar,
-                                    photo: player.photo,
-                                    size: 64,
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Text(
-                                      player.name,
-                                      style: const TextStyle(
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            )
-                        else
-                          Text(
-                            result.word,
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
 
   Widget _buildPlayers(AppLocalizations strings, double inset) {
     final players = _session.players;
