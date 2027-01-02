@@ -75,9 +75,7 @@ class RoundResultView extends StatelessWidget {
               for (final suspect in result.suspects)
                 _SuspectRow(
                   player: suspect,
-                  correct: result.imposters.any(
-                    (player) => player.id == suspect.id,
-                  ),
+                  correct: result.isImposter(suspect),
                 ),
             ],
           ),
@@ -131,7 +129,7 @@ class _ImposterPortrait extends StatelessWidget {
                 avatar: player.avatar,
                 photo: player.photo,
                 size: width - 24,
-                featured: true,
+                emphasizedFrame: true,
               ),
             ),
             Positioned(

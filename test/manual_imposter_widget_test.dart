@@ -92,6 +92,7 @@ void main() {
       final first = tester.getRect(portraits.at(0));
       final second = tester.getRect(portraits.at(1));
       final last = tester.getRect(portraits.at(count - 1));
+      expect(find.text('SECRET WORD SOCIETY'), findsNothing);
       expect(first.top, second.top);
       expect(first.overlaps(second), isFalse);
       for (var index = 0; index < count; index++) {
@@ -104,6 +105,12 @@ void main() {
       expect(last.top, greaterThan(first.bottom));
       expect(find.byIcon(Icons.check), findsOneWidget);
       expect(find.byIcon(Icons.close), findsOneWidget);
+      await tester.ensureVisible(find.text(imposters.first).first);
+      await tester.pumpAndSettle();
+      expect(
+        find.bySemanticsLabel('${imposters.first}, Imposter'),
+        findsOneWidget,
+      );
       await tester.ensureVisible(find.text(imposters.first).last);
       await tester.pumpAndSettle();
       expect(

@@ -16,13 +16,13 @@ class PlayerAvatarView extends StatelessWidget {
     required this.avatar,
     this.size = 48,
     this.photo,
-    this.featured = false,
+    this.emphasizedFrame = false,
   });
 
   final PlayerAvatar avatar;
   final PlayerPhoto? photo;
   final double size;
-  final bool featured;
+  final bool emphasizedFrame;
   static final _style = dicebear.Style.parse(cutouts);
   // Expando avoids retaining appearances after their session is discarded.
   static final _svg = Expando<String>();
@@ -37,7 +37,7 @@ class PlayerAvatarView extends StatelessWidget {
       child: DecoratedBox(
         decoration: ShapeDecoration(
           color: PartyColors.text,
-          shape: featured
+          shape: emphasizedFrame
               ? const PaperBorder(
                   side: BorderSide(color: PartyColors.background, width: 5),
                 )
@@ -47,7 +47,7 @@ class PlayerAvatarView extends StatelessWidget {
           ],
         ),
         child: Padding(
-          padding: EdgeInsets.all(featured ? 7 : 3),
+          padding: EdgeInsets.all(emphasizedFrame ? 7 : 3),
           child: ClipOval(
             child: photo == null
                 ? SvgPicture.string(svgFor(avatar))

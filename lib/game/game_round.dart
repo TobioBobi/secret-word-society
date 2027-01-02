@@ -31,11 +31,11 @@ final class RoundResult {
   final List<Player> suspects;
   final String word;
 
+  bool isImposter(Player player) =>
+      imposters.any((imposter) => imposter.id == player.id);
+
   Winner get winner =>
-      suspects.length == imposters.length &&
-          suspects.every(
-            (suspect) => imposters.any((imposter) => imposter.id == suspect.id),
-          )
+      suspects.length == imposters.length && suspects.every(isImposter)
       ? Winner.group
       : Winner.imposter;
 }

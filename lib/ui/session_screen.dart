@@ -638,11 +638,14 @@ class _SessionScreenState extends State<SessionScreen>
     final concealRevision = _concealRevision;
     final round = _session.round;
     final result = round?.result;
+    final compactHeader =
+        MediaQuery.sizeOf(context).height < 650 ||
+        MediaQuery.textScalerOf(context).scale(1) > 1.3;
     final compactReveal =
         (round?.phase == GamePhase.reveal ||
             round?.phase == GamePhase.voting) &&
-        (MediaQuery.sizeOf(context).height < 650 ||
-            MediaQuery.textScalerOf(context).scale(1) > 1.3);
+        compactHeader;
+    final compactResult = result != null && compactHeader;
     final groupWon = result?.winner == Winner.group;
     final revealed = round?.phase == GamePhase.secret;
     final title = switch (round?.phase) {
@@ -799,7 +802,7 @@ class _SessionScreenState extends State<SessionScreen>
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                if (!compactReveal) ...[
+                                if (!compactReveal && !compactResult) ...[
                                   Row(
                                     children: [
                                       const ExcludeSemantics(
@@ -824,8 +827,9 @@ class _SessionScreenState extends State<SessionScreen>
                                     ],
                                   ),
                                   SizedBox(height: result == null ? 24 : 12),
-                                  _buildPhaseLabel(phaseLabel, phaseIcon),
                                 ],
+                                if (!compactReveal)
+                                  _buildPhaseLabel(phaseLabel, phaseIcon),
                                 if (round?.currentPlayerNumber != null) ...[
                                   const SizedBox(height: 12),
                                   ExcludeSemantics(
@@ -851,7 +855,7 @@ class _SessionScreenState extends State<SessionScreen>
                                     header: true,
                                     child: Text(
                                       title,
-                                      style: compactReveal
+                                      style: compactReveal || compactResult
                                           ? PartyTypography.heading.copyWith(
                                               fontSize: 26,
                                             )
