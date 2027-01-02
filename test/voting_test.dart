@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:secret_word_society/main.dart';
 import 'package:secret_word_society/platform/round_signal.dart';
 import 'package:secret_word_society/ui/player_avatar.dart';
+import 'package:secret_word_society/ui/imposter_symbol.dart';
 
 import 'support/handoff.dart';
 import 'widget_test.dart'
@@ -626,6 +627,17 @@ void main() {
       expect(find.text('Kino'), findsNothing);
       expect(find.text(imposter), correct ? findsNWidgets(2) : findsOneWidget);
       expect(find.text('Euer Verdacht'), findsOneWidget);
+      expect(find.byType(ImposterSymbol), findsOneWidget);
+      final avatars = tester
+          .widgetList<PlayerAvatarView>(find.byType(PlayerAvatarView))
+          .toList();
+      expect(avatars.first.size, greaterThan(avatars.last.size * 2));
+      expect(find.byIcon(correct ? Icons.check : Icons.close), findsOneWidget);
+      expect(semanticsTree(tester), contains('$imposter, Imposter'));
+      expect(
+        semanticsTree(tester),
+        contains('$suspect, ${correct ? 'richtig' : 'falsch'} verdächtigt'),
+      );
       expect(find.text('Der Imposter war'), findsOneWidget);
       expect(find.text('Das geheime Wort'), findsOneWidget);
       expect(find.byType(RadioListTile<String>), findsNothing);

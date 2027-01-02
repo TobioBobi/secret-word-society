@@ -393,6 +393,21 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String resultImposterPlayer(String name) {
+    return '$name, Imposter';
+  }
+
+  @override
+  String resultCorrectSuspect(String name) {
+    return '$name, richtig verdächtigt';
+  }
+
+  @override
+  String resultIncorrectSuspect(String name) {
+    return '$name, falsch verdächtigt';
+  }
+
+  @override
   String get resultWord => 'Das geheime Wort';
 
   @override

@@ -670,6 +670,24 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Der Imposter war} other{Die Imposter waren}}'**
   String resultImposter(int count);
 
+  /// No description provided for @resultImposterPlayer.
+  ///
+  /// In de, this message translates to:
+  /// **'{name}, Imposter'**
+  String resultImposterPlayer(String name);
+
+  /// No description provided for @resultCorrectSuspect.
+  ///
+  /// In de, this message translates to:
+  /// **'{name}, richtig verdächtigt'**
+  String resultCorrectSuspect(String name);
+
+  /// No description provided for @resultIncorrectSuspect.
+  ///
+  /// In de, this message translates to:
+  /// **'{name}, falsch verdächtigt'**
+  String resultIncorrectSuspect(String name);
+
   /// No description provided for @resultWord.
   ///
   /// In de, this message translates to:
