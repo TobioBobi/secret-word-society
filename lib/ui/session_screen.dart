@@ -38,6 +38,9 @@ class SessionScreen extends StatefulWidget {
     this.now = DateTime.now,
     this.photoEditorLauncher,
     this.showRoundInterstitial,
+    this.onSessionChanged,
+    this.onEntered,
+    this.onExited,
   });
 
   final CatalogLoader catalogLoader;
@@ -47,6 +50,9 @@ class SessionScreen extends StatefulWidget {
   final DateTime Function() now;
   final PhotoEditorLauncher? photoEditorLauncher;
   final Future<void> Function()? showRoundInterstitial;
+  final VoidCallback? onSessionChanged;
+  final VoidCallback? onEntered;
+  final VoidCallback? onExited;
 
   @override
   State<SessionScreen> createState() => _SessionScreenState();
@@ -73,6 +79,7 @@ class _SessionScreenState extends State<SessionScreen>
   String? _revealToken;
   int _audioRevision = 0;
   bool _animateTimeUp = false;
+  bool? _keepingAwake;
   int _remainingSeconds = 0;
   int _revealSeconds = GameRound.revealDuration.inSeconds;
 
@@ -80,7 +87,45 @@ class _SessionScreenState extends State<SessionScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    widget.onEntered?.call();
     unawaited(_roundSignal.cancel());
+    final round = _session.round;
+    if (round?.phase == GamePhase.discussion) {
+      if (round!.discussionEndsAt!.isAfter(widget.now())) {
+        _signalToken = '${DateTime.now().microsecondsSinceEpoch}';
+        unawaited(_roundSignal.arm(_signalToken!, round.discussionEndsAt!));
+      }
+      _updateTimedPhase();
+      _animateTimeUp = false;
+    } else if (round?.phase == GamePhase.reveal) {
+      _session.resumeReveal(widget.now());
+      _revealToken = '${DateTime.now().microsecondsSinceEpoch}';
+      unawaited(_roundSignal.prepareReveal(_revealToken!));
+      _updateTimedPhase();
+    }
+    _updateKeepAwake();
+    _startPhaseTimer();
+  }
+
+  void _updateKeepAwake() {
+    final phase = _session.round?.phase;
+    final active = phase != null && phase != GamePhase.result;
+    if (_keepingAwake == active) return;
+    _keepingAwake = active;
+    unawaited(_roundSignal.keepAwake(active));
+  }
+
+  @override
+  void setState(VoidCallback fn) {
+    final previous = _session.round;
+    super.setState(fn);
+    if (previous?.phase != _session.round?.phase) _updateKeepAwake();
+    // Setup edits, phase transitions and reveal pause/resume are durable.
+    if (previous == null ||
+        previous.phase == GamePhase.reveal ||
+        !identical(previous, _session.round)) {
+      widget.onSessionChanged?.call();
+    }
   }
 
   @override
@@ -105,6 +150,7 @@ class _SessionScreenState extends State<SessionScreen>
 
   @override
   void dispose() {
+    unawaited(_roundSignal.keepAwake(false));
     unawaited(_roundSignal.cancel());
     _stopPhaseTimer();
     WidgetsBinding.instance.removeObserver(this);
@@ -704,7 +750,11 @@ class _SessionScreenState extends State<SessionScreen>
       child: PopScope(
         canPop: round == null,
         onPopInvokedWithResult: (didPop, result) {
-          if (!didPop) _confirmLeaveRound();
+          if (didPop) {
+            widget.onExited?.call();
+          } else {
+            _confirmLeaveRound();
+          }
         },
         child: Scaffold(
           appBar: round == null ? AppBar() : null,

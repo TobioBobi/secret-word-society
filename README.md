@@ -62,7 +62,7 @@ Weitere Erklaerungen und die Diagnose: [ANDROID_STUDIO_SETUP.md](ANDROID_STUDIO_
 
 - `lib/main.dart`: App-Einstieg, Party-Theme und deutsche Lokalisierung.
 - `lib/ui/`: Spieleranlage, Kartenverteilung, Countdown, Abstimmung und Ergebnis.
-- `lib/game/game_session.dart`: Gruppe und aktuelle Runde im Sitzungsspeicher.
+- `lib/game/game_session.dart`: Gruppe und aktuelle Runde mit Android-Sitzungswiederherstellung ([Sitzungslebensdauer](docs/session-lifetime.md)).
 - `lib/game/`: Flutter-unabhängige Modelle und Phasenwechsel einer Runde.
 - `lib/game/word_deck.dart`: Wortvorrat ohne Wiederholung innerhalb einer Sitzung.
 - `assets/words/de.json`: eigener deutscher Startwortbestand, offline gebündelt.

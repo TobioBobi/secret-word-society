@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'word_catalog.dart';
@@ -10,6 +11,39 @@ final class WordDeck {
   final WordCatalog catalog;
   final List<WordPair> _remaining = [];
   WordPair? _previous;
+
+  Map<String, Object?> snapshot() => {
+    'languageCode': catalog.languageCode,
+    'pairs': catalog.pairs
+        .map(
+          (p) => {
+            'id': p.id,
+            'word': p.word,
+            'hint': p.hint,
+            'additionalHints': p.hints.skip(1).toList(),
+          },
+        )
+        .toList(),
+    'remaining': _remaining.map((p) => p.id).toList(),
+    'previous': _previous?.id,
+  };
+
+  factory WordDeck.restore(Map<String, dynamic> data) {
+    final deck = WordDeck(WordCatalog.fromJson(jsonEncode(data)));
+    WordPair pair(String id) =>
+        deck.catalog.pairs.singleWhere((p) => p.id == id);
+    final remaining = (data['remaining'] as List).cast<String>();
+    if (remaining.toSet().length != remaining.length ||
+        remaining.contains(data['previous'])) {
+      throw const FormatException('Invalid word history');
+    }
+    deck._remaining.addAll(remaining.map(pair));
+    final previous = data['previous'] as String?;
+    if (previous != null) deck._previous = pair(previous);
+    return deck;
+  }
+
+  WordPair get lastDraw => _previous ?? (throw StateError('No previous draw'));
 
   /// Reloading identical assets must not reset the session's word history.
   bool matches(WordCatalog other) {

@@ -10,7 +10,7 @@ import 'word_deck.dart';
 
 enum NameProblem { empty, duplicate, groupFull }
 
-/// In-memory group and current round. A new app session always starts empty.
+/// Group and current round, with a private session snapshot.
 final class GameSession {
   final List<Player> _players = [];
   int _nextPlayerId = 0;
@@ -19,6 +19,77 @@ final class GameSession {
   Duration? _manualDuration;
   ImposterChoice? _manualImposterChoice;
   String? _previousStartPlayerId;
+
+  GameSession();
+
+  Map<String, Object?> snapshot({DateTime? now}) => {
+    'version': 1,
+    'players': _players
+        .map(
+          (p) => {
+            'id': p.id,
+            'name': p.name,
+            'avatar': p.avatar.seed,
+            'photo': p.photo?.snapshot(),
+          },
+        )
+        .toList(),
+    'nextPlayerId': _nextPlayerId,
+    'duration': _manualDuration?.inMicroseconds,
+    'imposterChoice': _manualImposterChoice?.step,
+    'previousStart': _previousStartPlayerId,
+    'deck': _deck?.snapshot(),
+    'round': _round?.snapshot(now: now),
+  };
+
+  factory GameSession.restore(Map<String, dynamic> data) {
+    if (data['version'] != 1) {
+      throw const FormatException('Unknown session version');
+    }
+    final session = GameSession();
+    for (final p in (data['players'] as List).cast<Map<String, dynamic>>()) {
+      final photo = p['photo'] as Map<String, dynamic>?;
+      session._players.add(
+        Player(
+          id: p['id'] as String,
+          name: p['name'] as String,
+          avatar: PlayerAvatar(seed: p['avatar'] as String),
+          photo: photo == null ? null : PlayerPhoto.restore(photo),
+        ),
+      );
+    }
+    final players = session._players;
+    session._nextPlayerId = data['nextPlayerId'] as int;
+    if (players.length > RoundRules.maximumPlayers ||
+        players.map((p) => p.name.toLowerCase()).toSet().length !=
+            players.length ||
+        players.map((p) => p.id).toSet().length != players.length ||
+        session._nextPlayerId < 0 ||
+        players.any(
+          (p) =>
+              !p.id.startsWith('player-') ||
+              int.parse(p.id.substring(7)) >= session._nextPlayerId,
+        )) {
+      throw const FormatException('Invalid player group');
+    }
+    final duration = data['duration'] as int?;
+    if (duration != null) {
+      session._manualDuration = Duration(microseconds: duration);
+      RoundRules.validateDuration(session._manualDuration!);
+    }
+    final choice = data['imposterChoice'] as int?;
+    if (choice != null) {
+      session._manualImposterChoice = ImposterChoice.fromStep(choice);
+    }
+    session._previousStartPlayerId = data['previousStart'] as String?;
+    final deck = data['deck'] as Map<String, dynamic>?;
+    if (deck != null) session._deck = WordDeck.restore(deck);
+    final round = data['round'] as Map<String, dynamic>?;
+    if (round != null) {
+      session._round = GameRound.restore(round, players, session._deck!);
+    }
+    return session;
+  }
 
   ImposterChoice get imposterChoice =>
       _round?.imposterChoice ??
