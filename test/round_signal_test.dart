@@ -63,6 +63,11 @@ void main() {
     (tester) async {
       final semantics = tester.ensureSemantics();
       await ready(tester);
+      List<bool> awakeRequests() => calls
+          .where((c) => c.method == 'keepAwake')
+          .map((c) => c.arguments['active'] as bool)
+          .toList();
+      expect(awakeRequests(), [false, true]);
       await tapVisible(tester, '00:45 starten');
       final arm = calls.singleWhere((c) => c.method == 'arm');
       expect(
@@ -95,7 +100,9 @@ void main() {
       now = now.add(const Duration(seconds: 3));
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
+      expect(awakeRequests(), [false, true, false]);
       await tapVisible(tester, 'Noch eine Runde');
+      expect(awakeRequests(), [false, true, false, true]);
       await distribute(tester);
       await tapVisible(tester, '00:45 starten');
       await expire(tester);

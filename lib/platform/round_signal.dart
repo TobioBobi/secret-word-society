@@ -14,6 +14,9 @@ class RoundSignal {
     }
   }
 
+  Future<void> keepAwake(bool active) =>
+      _invoke('keepAwake', {'active': active});
+
   Future<void> arm(String token, DateTime deadline) => _invoke('arm', {
     'token': token,
     'deadlineMillis': deadline.millisecondsSinceEpoch,

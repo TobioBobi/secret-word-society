@@ -6,9 +6,11 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.os.SystemClock
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 
-/** In-memory foreground signal; no alarms, services or wake-lock permission. */
+/** Best-effort deadline while the process can run; no extra permissions. */
 object RoundSignal {
     private var token: String? = null
     private var deadline = 0L
@@ -16,33 +18,35 @@ object RoundSignal {
     private var revealToken: String? = null
     private var player: MediaPlayer? = null
     private var foreground = false
+    private val handler = Handler(Looper.getMainLooper())
+    private var pending: Runnable? = null
     private const val TAG = "RoundSignal"
 
-    val running: Boolean
-        get() = token != null && !consumed && SystemClock.elapsedRealtime() < deadline
-
-    val keepingScreenOn: Boolean
-        get() = running || player != null
-
     fun setForeground(visible: Boolean) {
-        foreground = visible
-        if (!visible) {
-            player?.let { release(it) }
-        } else if (token != null && SystemClock.elapsedRealtime() >= deadline) {
-            // A round that expired while interrupted must never sound on return.
+        if (visible && !foreground && token != null && SystemClock.elapsedRealtime() >= deadline && !consumed) {
+            // Android may have suspended our process. Never replay a missed signal.
             consumed = true
+            pending?.let(handler::removeCallbacks)
+            pending = null
         }
+        foreground = visible
     }
 
-    fun arm(roundToken: String, deadlineMillis: Long) {
+    fun arm(context: Context, roundToken: String, deadlineMillis: Long) {
         cancel()
         token = roundToken
-        deadline = SystemClock.elapsedRealtime() +
-            (deadlineMillis - System.currentTimeMillis())
+        val delay = deadlineMillis - System.currentTimeMillis()
+        deadline = SystemClock.elapsedRealtime() + delay
+        if (delay <= 0) return
         consumed = false
+        val task = Runnable { playTimer(context, roundToken) }
+        pending = task
+        handler.postDelayed(task, delay)
     }
 
     fun cancel() {
+        pending?.let(handler::removeCallbacks)
+        pending = null
         token = null
         revealToken = null
         consumed = true
@@ -50,19 +54,23 @@ object RoundSignal {
         player = null
     }
 
-    fun finish(context: Context, roundToken: String?, audible: Boolean, onPlaybackEnded: () -> Unit) {
-        if (roundToken == null || token != roundToken || consumed) return
-        val lateness = SystemClock.elapsedRealtime() - deadline
-        // Flutter's terminal transition is authoritative even if a wall-clock
-        // adjustment makes it finish before our monotonic deadline.
-        // Consume even a muted/missed signal. Returning to the app never replays it.
+    private fun playTimer(context: Context, roundToken: String) {
+        if (token != roundToken || consumed) return
         consumed = true
-        if (!audible || !foreground) return
-        if (lateness > 2000) {
+        pending?.let(handler::removeCallbacks)
+        pending = null
+        if (SystemClock.elapsedRealtime() - deadline > 2000) {
             Log.i(TAG, "expired")
             return
         }
-        play(context, R.raw.round_end, "timer", onPlaybackEnded)
+        play(context, R.raw.round_end, "timer") {}
+    }
+
+    fun finish(context: Context, roundToken: String?, audible: Boolean) {
+        if (roundToken == null || token != roundToken || consumed) return
+        if (audible && foreground) {
+            playTimer(context, roundToken)
+        }
     }
 
     fun prepareReveal(roundToken: String) {

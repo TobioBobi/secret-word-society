@@ -1,5 +1,8 @@
+import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:math';
+
+import 'package:image/image.dart' as img;
 
 enum PhotoEffect {
   nose,
@@ -112,6 +115,55 @@ final class PlayerPhoto {
     this.effect, {
     this.variation = const PhotoVariation(),
   });
+  Map<String, Object?> snapshot() => {
+    'source': base64Encode(source.bytes),
+    'face': source.face,
+    'nose': source.nose,
+    'eyes': source.eyes,
+    'mouth': source.mouth,
+    'bytes': base64Encode(bytes),
+    'effect': effect.name,
+    'strength': variation.strength,
+    'mirrorRight': variation.mirrorRight,
+  };
+
+  factory PlayerPhoto.restore(Map<String, dynamic> data) {
+    List<double> coordinates(Object? value) => (value as List).map((v) {
+      final coordinate = (v as num).toDouble();
+      if (!coordinate.isFinite) throw const FormatException('Invalid landmark');
+      return coordinate;
+    }).toList();
+    final source = PhotoSource(
+      base64Decode(data['source'] as String),
+      coordinates(data['face']),
+      coordinates(data['nose']),
+      (data['eyes'] as List).map(coordinates).toList(),
+      mouth: data['mouth'] == null ? null : coordinates(data['mouth']),
+    );
+    final variation = PhotoVariation(
+      strength: (data['strength'] as num).toDouble(),
+      mirrorRight: data['mirrorRight'] as bool,
+    );
+    final rendered = base64Decode(data['bytes'] as String);
+    if (img.decodeImage(source.bytes) == null ||
+        img.decodeImage(rendered) == null ||
+        source.face.length != 4 ||
+        source.nose.length != 2 ||
+        source.eyes.any((eye) => eye.length != 2) ||
+        (source.mouth != null && source.mouth!.length != 2) ||
+        !variation.strength.isFinite ||
+        variation.strength < PhotoVariation.minimumStrength ||
+        variation.strength > PhotoVariation.maximumStrength) {
+      throw const FormatException('Invalid photo');
+    }
+    return PlayerPhoto(
+      source,
+      rendered,
+      PhotoEffect.values.byName(data['effect'] as String),
+      variation: variation,
+    );
+  }
+
   final PhotoSource source;
   final Uint8List bytes;
   final PhotoEffect effect;

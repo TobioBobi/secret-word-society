@@ -149,7 +149,7 @@ Future<Map<String, PlayerAvatar>> _launchAndCreateGroup(
   // Remove the previous app's State even when tests run in one process.
   await tester.pumpWidget(const SizedBox.shrink());
   if (now == null) {
-    app.main();
+    await app.main();
   } else {
     await tester.pumpWidget(app.MyApp(now: now));
   }

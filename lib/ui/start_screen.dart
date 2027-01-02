@@ -7,9 +7,14 @@ import 'game_guide_screen.dart';
 import 'photo_privacy.dart';
 
 class StartScreen extends StatelessWidget {
-  const StartScreen({super.key, required this.buildSession});
+  const StartScreen({
+    super.key,
+    required this.buildSession,
+    this.restorationFailed = false,
+  });
 
   final WidgetBuilder buildSession;
+  final bool restorationFailed;
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +47,13 @@ class StartScreen extends StatelessWidget {
                           fit: BoxFit.contain,
                         ),
                         const SizedBox(height: 32),
+                        if (restorationFailed) ...[
+                          Text(
+                            s.sessionRestoreFailed,
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: Cutout.gap),
+                        ],
                         CutoutAction(
                           onPressed: () => Navigator.of(context).push(
                             MaterialPageRoute<void>(builder: buildSession),

@@ -135,6 +135,94 @@ final class GameRound {
     );
   }
 
+  Map<String, Object?> snapshot({DateTime? now}) => {
+    'phase': phase.name,
+    'imposterHints': _imposterHints.map(
+      (index, hint) => MapEntry('$index', hint),
+    ),
+    'handoffOrder': _handoffOrder,
+    'handoffIndex': _handoffIndex,
+    'duration': discussionDuration.inMicroseconds,
+    'choice': imposterChoice.step,
+    'discussionEndsAt': discussionEndsAt?.microsecondsSinceEpoch,
+    'suspects': suspects.map((p) => p.id).toList(),
+    'revealRemaining':
+        (now != null && phase == GamePhase.reveal
+                ? remainingRevealTime(now)
+                : revealRemaining)
+            .inMicroseconds,
+  };
+
+  factory GameRound.restore(
+    Map<String, dynamic> data,
+    List<Player> players,
+    WordDeck deck,
+  ) {
+    RoundRules.validate(players.length);
+    final pair = deck.lastDraw;
+    final choice = ImposterChoice.fromStep(data['choice'] as int)
+      ..validateFor(players.length);
+    final duration = Duration(microseconds: data['duration'] as int);
+    RoundRules.validateDuration(duration);
+    final phase = GamePhase.values.byName(data['phase'] as String);
+    final order = (data['handoffOrder'] as List).cast<int>();
+    final index = data['handoffIndex'] as int;
+    final hints = (data['imposterHints'] as Map<String, dynamic>).map(
+      (k, v) => MapEntry(int.parse(k), v as String),
+    );
+    final suspects = (data['suspects'] as List)
+        .cast<String>()
+        .map((id) => players.singleWhere((p) => p.id == id))
+        .toList();
+    final remaining = Duration(microseconds: data['revealRemaining'] as int);
+    final endsAt = data['discussionEndsAt'] as int?;
+    if (order.length != players.length ||
+        order.toSet().length != players.length ||
+        order.any((i) => i < 0 || i >= players.length) ||
+        order.asMap().entries.any(
+          (entry) => entry.value != (order.first + entry.key) % players.length,
+        ) ||
+        index < 0 ||
+        index >= players.length ||
+        (phase.index >= GamePhase.ready.index && index != players.length - 1) ||
+        hints.length < choice.minimum ||
+        hints.length > choice.maximum ||
+        hints.entries.any(
+          (e) =>
+              e.key < 0 ||
+              e.key >= players.length ||
+              !pair.hints.contains(e.value),
+        ) ||
+        suspects.toSet().length != suspects.length ||
+        suspects.length > choice.maximum ||
+        (phase.index < GamePhase.voting.index && suspects.isNotEmpty) ||
+        (phase.index < GamePhase.discussion.index && endsAt != null) ||
+        (phase.index >= GamePhase.reveal.index && suspects.isEmpty) ||
+        (phase.index >= GamePhase.discussion.index && endsAt == null) ||
+        remaining.isNegative ||
+        remaining > revealDuration) {
+      throw const FormatException('Invalid round');
+    }
+    return GameRound._(
+      players: List.unmodifiable(players),
+      deck: deck,
+      random: Random(),
+      pair: pair,
+      imposterHints: Map.unmodifiable(hints),
+      handoffOrder: List.unmodifiable(order),
+      discussionDuration: duration,
+      imposterChoice: choice,
+      phase: phase == GamePhase.secret ? GamePhase.handoff : phase,
+      handoffIndex: index,
+      discussionEndsAt: endsAt == null
+          ? null
+          : DateTime.fromMicrosecondsSinceEpoch(endsAt),
+      suspects: List.unmodifiable(suspects),
+      revealRemaining: remaining,
+      // A restored reveal stays paused until the screen is visible again.
+    );
+  }
+
   static const minimumPlayers = RoundRules.minimumPlayers;
   final Duration discussionDuration;
   final ImposterChoice imposterChoice;
